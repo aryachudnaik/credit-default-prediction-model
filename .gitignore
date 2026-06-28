@@ -15,6 +15,10 @@ reports/*
 !models/.gitkeep
 !reports/.gitkeep
 
+*.db
+*.sqlite
+*.sqlite3
+
 .env
 .env.*
 *.log

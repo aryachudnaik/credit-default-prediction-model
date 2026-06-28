@@ -1,32 +1,71 @@
 # Credit Default Prediction Model
 
-Machine learning project for predicting whether a customer is likely to default on credit obligations.
+End-to-end credit risk project built on the Lending Club loan dataset. Predicts Probability of Default (PD) using Logistic Regression and XGBoost, with Weight of Evidence (WoE) feature selection and SHAP explainability — designed for a Risk Analyst portfolio.
 
-## Project Goals
+## Phases
 
-- Build a reproducible credit default prediction pipeline.
-- Compare baseline and stronger classification models.
-- Track model metrics such as ROC-AUC, precision, recall, F1-score, and confusion matrix.
-- Keep the code modular enough for later API or dashboard deployment.
+| Phase | Topic | Status |
+|-------|-------|--------|
+| 1 | Environment Setup & Data Acquisition | In progress |
+| 2 | Exploratory Data Analysis (EDA) & SQL | Pending |
+| 3 | Feature Engineering & WoE / IV | Pending |
+| 4 | Model Building — Logistic Regression & XGBoost | Pending |
+| 5 | Model Evaluation & Explainability (SHAP) | Pending |
+| 6 | Final Deliverables & Portfolio Packaging | Pending |
 
 ## Project Structure
 
 ```text
 credit-default-prediction-model/
 ├── data/
-│   ├── raw/              # Original datasets, not committed
-│   └── processed/        # Cleaned feature tables, not committed
+│   ├── raw/              # Original CSV (loan.csv), not committed
+│   ├── processed/        # Cleaned feature tables, not committed
+│   └── loans.db          # SQLite database (generated)
 ├── models/               # Trained model artifacts, not committed
 ├── notebooks/            # Exploration and experiments
 ├── reports/              # Metrics, plots, and analysis outputs
+├── sql/                  # Business SQL queries
 ├── src/
 │   ├── config.py         # Shared paths and settings
+│   ├── data_overview.py  # Load, inspect, create target flag
+│   ├── setup_db.py       # CSV → SQLite loader
 │   ├── data.py           # Data loading and preprocessing
 │   ├── train.py          # Training entry point
 │   └── evaluate.py       # Evaluation helpers
 ├── requirements.txt
 └── README.md
 ```
+
+## Phase 1 — Setup & Data Acquisition
+
+### 1. Download the Dataset
+
+Get the **Lending Club Loan Dataset** from Kaggle:
+- Search: [Lending Club Loan Data on Kaggle](https://www.kaggle.com/datasets)
+- Download `loan.csv` (~400k rows, 75+ columns)
+- Place it at `data/raw/loan.csv`
+
+Alternative: Home Credit Default Risk dataset.
+
+### 2. Run Data Overview
+
+```powershell
+python -m src.data_overview
+```
+
+This will:
+- Load the CSV with `pd.read_csv()`
+- Create a binary `default_flag` column from `loan_status`
+- Print shape, dtypes, missing values, and summary statistics
+- Drop columns with >40% missing values
+
+### 3. Set Up SQLite Database
+
+```powershell
+python -m src.setup_db
+```
+
+Loads the cleaned CSV into a SQLite database at `data/loans.db` for SQL querying in Phase 2.
 
 ## Setup
 
@@ -36,34 +75,16 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Expected Dataset Format
+## Target Variable
 
-Place the source CSV at:
+Maps `loan_status` → `default_flag`:
 
-```text
-data/raw/credit_default.csv
-```
+| loan_status | default_flag |
+|---|---|
+| Charged Off / Default | 1 |
+| Fully Paid | 0 |
+| Current / Grace Period | 0 |
+| Late (16-30 days) | 0 |
+| Late (31-120 days) | 1 |
 
-The target column should be named:
-
-```text
-default
-```
-
-Use `1` for default and `0` for non-default. If your dataset uses a different target column, update `TARGET_COLUMN` in `src/config.py`.
-
-## Train A Baseline Model
-
-```powershell
-python -m src.train
-```
-
-The script trains a baseline logistic regression model and saves it to `models/credit_default_model.joblib`.
-
-## Next Work
-
-- Add exploratory data analysis notebook.
-- Add feature engineering for credit utilization, income bands, repayment history, and debt ratio.
-- Compare logistic regression, random forest, gradient boosting, and XGBoost/LightGBM if needed.
-- Add model explainability using SHAP or permutation importance.
-- Add a small prediction API after the model is stable.
+Default rate is typically 10–20% (imbalanced).
