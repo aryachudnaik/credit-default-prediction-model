@@ -1,71 +1,71 @@
 # Credit Default Prediction Model
 
-End-to-end credit risk project built on the Lending Club loan dataset. Predicts Probability of Default (PD) using Logistic Regression and XGBoost, with Weight of Evidence (WoE) feature selection and SHAP explainability — designed for a Risk Analyst portfolio.
+End-to-end credit risk project using the **UCI Default of Credit Card Clients** dataset. Predicts Probability of Default (PD) using Logistic Regression and XGBoost, with Weight of Evidence (WoE) feature selection and SHAP explainability.
+
+**Models:** Logistic Regression (AUC=0.765) | XGBoost (AUC=0.771) | Gini=0.54
 
 ## Phases
 
 | Phase | Topic | Status |
 |-------|-------|--------|
-| 1 | Environment Setup & Data Acquisition | In progress |
-| 2 | Exploratory Data Analysis (EDA) & SQL | Pending |
-| 3 | Feature Engineering & WoE / IV | Pending |
-| 4 | Model Building — Logistic Regression & XGBoost | Pending |
-| 5 | Model Evaluation & Explainability (SHAP) | Pending |
-| 6 | Final Deliverables & Portfolio Packaging | Pending |
+| 1 | Environment Setup & Data Acquisition | Complete |
+| 2 | Exploratory Data Analysis (EDA) & SQL | Complete |
+| 3 | Feature Engineering & WoE / IV | Complete |
+| 4 | Model Building — Logistic Regression & XGBoost | Complete |
+| 5 | Model Evaluation & Explainability (SHAP) | Complete |
 
 ## Project Structure
 
-```text
+```
 credit-default-prediction-model/
 ├── data/
-│   ├── raw/              # Original CSV (loan.csv), not committed
-│   ├── processed/        # Cleaned feature tables, not committed
-│   └── loans.db          # SQLite database (generated)
-├── models/               # Trained model artifacts, not committed
-├── notebooks/            # Exploration and experiments
-├── reports/              # Metrics, plots, and analysis outputs
-├── sql/                  # Business SQL queries
+│   ├── raw/              # Original CSV (loan.csv)
+│   ├── processed/        # Cleaned data + feature matrix
+│   └── loans.db          # SQLite database
+├── models/               # Trained model artifacts
+│   ├── logistic_regression.joblib
+│   ├── xgboost_model.joblib
+│   ├── lr_scaler.joblib
+│   └── lr_coefficients.csv
+├── notebooks/
+│   └── eda_plots.py      # EDA visualisation script
+├── reports/              # All plots, metrics, SQL results
+│   ├── 01-12_eda_*.png   # EDA visualisations
+│   ├── 13_woe_iv*.png    # WoE/IV top features
+│   ├── 14_roc_curve.png  # ROC curve comparison
+│   ├── 15_ks_statistic.png
+│   ├── shap_plots/       # SHAP summary + waterfall
+│   ├── model_metrics.csv
+│   ├── model_comparison.csv
+│   ├── woe_iv_report.csv
+│   └── sql_query_results.txt
+├── sql/
+│   └── sql_queries.sql   # 15 business SQL queries
 ├── src/
-│   ├── config.py         # Shared paths and settings
-│   ├── data_overview.py  # Load, inspect, create target flag
-│   ├── setup_db.py       # CSV → SQLite loader
-│   ├── data.py           # Data loading and preprocessing
-│   ├── train.py          # Training entry point
-│   └── evaluate.py       # Evaluation helpers
+│   ├── config.py
+│   ├── data_overview.py  # Load, clean, inspect
+│   ├── setup_db.py       # CSV -> SQLite loader
+│   ├── run_eda.py        # EDA entry point
+│   ├── features.py       # Feature engineering
+│   ├── woe_iv.py         # WoE/IV calculation
+│   ├── run_feature_engineering.py
+│   ├── train.py          # LR + XGBoost training
+│   └── evaluate.py       # Metrics + SHAP
 ├── requirements.txt
 └── README.md
 ```
 
-## Phase 1 — Setup & Data Acquisition
+## Dataset
 
-### 1. Download the Dataset
+**UCI Default of Credit Card Clients** — 30,000 credit card accounts in Taiwan.
 
-Get the **Lending Club Loan Dataset** from Kaggle:
-- Search: [Lending Club Loan Data on Kaggle](https://www.kaggle.com/datasets)
-- Download `loan.csv` (~400k rows, 75+ columns)
-- Place it at `data/raw/loan.csv`
-
-Alternative: Home Credit Default Risk dataset.
-
-### 2. Run Data Overview
-
-```powershell
-python -m src.data_overview
-```
-
-This will:
-- Load the CSV with `pd.read_csv()`
-- Create a binary `default_flag` column from `loan_status`
-- Print shape, dtypes, missing values, and summary statistics
-- Drop columns with >40% missing values
-
-### 3. Set Up SQLite Database
-
-```powershell
-python -m src.setup_db
-```
-
-Loads the cleaned CSV into a SQLite database at `data/loans.db` for SQL querying in Phase 2.
+| Attribute | Value |
+|---|---|
+| Rows | 30,000 |
+| Features | 24 |
+| Target | `default_payment` (1 = default, 0 = no default) |
+| Default rate | 22.12% |
+| Missing values | None |
 
 ## Setup
 
@@ -75,16 +75,55 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Target Variable
+## Run All Phases
 
-Maps `loan_status` → `default_flag`:
+### Phase 1: Data Overview & SQLite Setup
+```powershell
+python -m src.data_overview
+python -m src.setup_db
+```
 
-| loan_status | default_flag |
-|---|---|
-| Charged Off / Default | 1 |
-| Fully Paid | 0 |
-| Current / Grace Period | 0 |
-| Late (16-30 days) | 0 |
-| Late (31-120 days) | 1 |
+### Phase 2: EDA & SQL
+```powershell
+python -m src.run_eda
+```
+Generates 12 visualisations + runs 15 SQL queries.
 
-Default rate is typically 10–20% (imbalanced).
+### Phase 3: Feature Engineering & WoE/IV
+```powershell
+python -m src.run_feature_engineering
+```
+Creates 61 features, ranks them by predictive power (IV).
+
+### Phase 4: Train Models
+```powershell
+python -m src.train
+```
+Trains Logistic Regression + XGBoost with cross-validation.
+
+### Phase 5: Evaluate & Explain
+```powershell
+python -m src.evaluate
+```
+Computes AUC, Gini, KS, PSI, and generates SHAP plots.
+
+## Results
+
+| Model | AUC | Gini | KS | F1 (Default) | Precision (Default) | Recall (Default) |
+|---|---|---|---|---|---|---|
+| Logistic Regression | 0.765 | 0.530 | 0.400 | 0.508 | 0.438 | 0.603 |
+| XGBoost | 0.771 | 0.542 | 0.416 | 0.531 | 0.475 | 0.601 |
+
+### Top Predictive Features (by IV)
+1. **PAY_0** (Repayment status in Sept) — IV=0.88 — strongest risk signal
+2. **PAY_max** (Worst repayment status) — IV=0.80
+3. **PAY_ever_delinquent** — IV=0.72
+4. **PAY_3, PAY_4, PAY_5** — Strong predictive power
+5. **LIMIT_BAL_log, PAYMENT_total, PAYMENT_avg** — Medium predictive power
+
+### Key Business Insights
+- **Delinquency is the #1 risk indicator:** Default rate jumps from 13% (current) to 69% (2 months past due)
+- **Higher credit limits correlate with lower default rates**
+- **Younger borrowers (18-24) have the highest default risk (26%)**
+- **XGBoost slightly outperforms Logistic Regression** (+0.006 AUC), but LR remains more interpretable for regulatory use
+- **SHAP analysis confirms repayment behaviour features dominate predictions**
